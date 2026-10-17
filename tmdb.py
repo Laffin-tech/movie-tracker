@@ -68,19 +68,20 @@ def _year(release_date):
 
 
 def search_movies(query: str) -> list[dict]:
-    """Search TMDb by title and return a list of movie dicts.
-
-    Each dict must have exactly these keys:
-        tmdb_id     int, TMDb's id (item["id"])
-        title       str
-        year        str, first four characters of release_date, or ""
-        overview    str
-        poster_url  str from poster_url(item["poster_path"]), or None
-
-    A blank query must return [] without calling TMDb.
-    Use _get("/search/movie", query=...) and read data["results"].
-    """
-    raise NotImplementedError("P2: complete this function")
+    """(keep the docstring)"""
+    if not query or not query.strip():
+        return [] #Blank search: No req, no cost
+    data = _get("/search/movie", query=query.strip())
+    movies=[]
+    for item in data.get("results", []):
+        movies.append({
+            "tmdb_id" : item["id"],
+            "title" : item.get("title", ""),
+            "year": _year(item.get("release_date")),
+            "overview": item.get("overview", ""),
+            "poster_url": poster_url(item.get("poster_path")),
+        })
+    return movies
 
 
 def get_movie(tmdb_id: int) -> dict:
