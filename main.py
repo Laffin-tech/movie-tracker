@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import db
+import tmdb
 
 # Load .env before anything reads TMDB_API_KEY or OPENAI_API_KEY.
 load_dotenv()
@@ -49,6 +50,22 @@ def index(request: Request):
 
 @app.get("/search")
 def search(request: Request, q: str = ""):
-    """Search page. Shows 'no results' until P3 connects it to TMDb."""
-    results = []  # P3: call tmdb.search_movies here
-    return render(request, "search.html", query=q, results=results, error=None)
+    query = q.strip()
+    if not query:
+        return render(request, "search.html", query="", results=[], error=None)
+    try:
+        results = tmdb.search_movies(query)
+    except tmdb.TmdbError as exc:
+        return render(request, "search.html", status_code=503,
+                      query=query, results=[], error=str(exc))
+    return render(request, "search.html", query=query, results=results, error=None)
+
+@app.get("/saved-report")
+def saved_report(request: Request):
+    return render(
+        request, "saved_report.html",
+        movies=db.list_with_ratings(),
+        summary=db.rating_summary(),
+    )
+
+
