@@ -1,0 +1,24 @@
+{% extends "base.html %"}
+{% block title %}My Movies | Movies Tracker{% endblock %}
+{% block content %}
+  <h1>My Movies</h1>
+  <section class = "poster-grid" aria-label="Saved movies">
+   {% for movies in movies %}
+   <article class = "movie-card">
+    <h2>{{movie.title}}</h2>
+    {% if movie.stars is not none %}
+    <p> class= "rating"> 
+        <span class="stars" aria-hidden="true">
+         {{ "\u2605" * movie.stars}}{{ "\u2606" * (5 - movie.stars)}}
+         </span>
+       <span>Rated {{movie.stars}} out of 5</span>
+       </p>
+    {% else %}
+      <p>Not rated yet</p>
+    {% endif %}
+   </article>
+  {% else %}
+     <p>You have not save any movies yet.</p>
+  {% endfor %}
+  </section>
+  {% endblock %}
