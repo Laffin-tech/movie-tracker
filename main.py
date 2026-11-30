@@ -63,14 +63,14 @@ def index(request: Request):
 
 @app.get("/search")
 def search(request: Request, q: str = ""):
+    """Search TMDb. A TMDb problem is shown on the page, not as a crash."""
     query = q.strip()
     if not query:
         return render(request, "search.html", query="", results=[], error=None)
-    """Search TMDb. A TMDb problem is shown on the page, not as a crash."""
     try:
         results = tmdb.search_movies(query)
     except tmdb.TmdbError as exc:
-        return render(request, "search.html", status_code=503,
+        return render(request, "search.html",
                       query=query, results=[], error=str(exc))
     return render(request, "search.html", query=query, results=results, error=None)
 
@@ -91,8 +91,14 @@ def detail_page(request, tmdb_id, status_code=200, error=None):
 
 @app.get("/movie/{tmdb_id}")
 def movie_detail(request: Request, tmdb_id: int):
-    """Detail page for one movie."""
-    return detail_page(request, tmdb_id)
+    """Detail page for one movie. A wrong id gives the 404 page."""
+    try:
+        movie = tmdb.get_movie(tmdb_id)
+    except TmdbError as exc:
+        if exc.status == 404:
+            return render(request, "404.html", status_code=404)
+        return render(request, "search.html", query="", results=[], error=str(exc))
+    return render(request, "movie.html", movie=movie, saved=None, message=None)
 
 
 @app.post("/movie/{tmdb_id}/save")
@@ -147,3 +153,8 @@ def saved_report(request: Request):
         movies=db.list_with_ratings(),
         summary=db.rating_summary(),
     )
+
+@app.exception_handler(404)
+def not_found(request: Request, exc):
+    """Friendly page for unknown URLs."""
+    return render(request, "404.html", status_code=404)

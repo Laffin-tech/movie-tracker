@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ movie.title if movie else "Movie" }} | Movie Tracker{% endblock %}
+{% block title %}{{ movie.title }} | Movie Tracker{% endblock %}
 {% block content %}
 {% if not movie %}
   <p class="message error">{{ error }}</p>
