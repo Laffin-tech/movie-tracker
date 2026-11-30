@@ -13,6 +13,7 @@ You will add one function per query here from P5 onward.
 
 import os
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 
 # schema.sql sits next to this file, so find it relative to here rather
@@ -33,13 +34,28 @@ def get_connection():
     return conn
 
 
+@contextmanager
+def connection():
+    """Open a connection, commit if the block succeeds, roll back if it
+    raises, and always close the connection afterwards."""
+    conn = get_connection()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 def init_db():
     """Create the tables if they do not exist yet. Safe to run every start."""
-    with get_connection() as conn:
+    with connection() as conn:
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
 
 def save_movie(movie):
-    with get_connection() as conn:
+    with connection() as conn:
         conn.execute(
             """
             INSERT INTO movies (tmdb_id, title, year, overview, poster_url)
@@ -56,7 +72,7 @@ def save_movie(movie):
         )
 
 def list_saved():
-    with get_connection() as conn:
+    with connection() as conn:
         rows = conn.execute(
             "SELECT tmdb_id, title, year, status "
             "FROM movies ORDER BY title ASC, tmdb_id ASC"
@@ -64,17 +80,17 @@ def list_saved():
     return [dict(row) for row in rows]
 
 def list_with_ratings():
-    with get_connection() as conn:
+    with connection() as conn:
         rows = conn.execute(
             "SELECT m.tmdb_id, m.title, m.year, r.stars "
-            "FROM movies AS m LEFT JOIN ratings AS r"
-            "ON m.tmdb_id = r.tmdb_id ASC"
-            "ORDER BY m.title ASC, tmdb_id ASC"
+            "FROM movies AS m LEFT JOIN ratings AS r "
+            "ON m.tmdb_id = r.tmdb_id "
+            "ORDER BY m.title ASC, m.tmdb_id ASC"
         ).fetchall()
     return [dict(row) for row in rows]
 
-def rating_summmary():
-    with get_connection() as conn:
+def rating_summary():
+    with connection() as conn:
         row = conn.execute(
             "SELECT COUNT(m.tmdb_id) AS saved, "
             "COUNT (r.stars) AS rated, "
@@ -83,3 +99,40 @@ def rating_summmary():
             "ON m.tmdb_id = r.tmdb_id"
         ).fetchone()
     return dict(row)
+
+def get_saved(tmdb_id):
+    """Return one saved movie with its rating and review, or None if not saved."""
+    with connection() as conn:
+        row = conn.execute(
+            "SELECT m.tmdb_id, m.title, m.year, m.status, r.stars, r.review "
+            "FROM movies AS m LEFT JOIN ratings AS r "
+            "ON m.tmdb_id = r.tmdb_id "
+            "WHERE m.tmdb_id = ?",
+            (tmdb_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def rate_movie(tmdb_id, stars, review=""):
+    """Add or update the rating for a saved movie.
+
+    Raises ValueError if stars is not a whole number from 1 to 5, so the
+    route can show an error. The CHECK in schema.sql is a second guard.
+    """
+    if not isinstance(stars, int) or isinstance(stars, bool) or not 1 <= stars <= 5:
+        raise ValueError("Rating must be a whole number from 1 to 5.")
+    review = (review or "").strip() or None
+    with connection() as conn:
+        conn.execute(
+            "INSERT INTO ratings (tmdb_id, stars, review) VALUES (?, ?, ?) "
+            "ON CONFLICT(tmdb_id) DO UPDATE SET "
+            "stars = excluded.stars, review = excluded.review, "
+            "rated_at = CURRENT_TIMESTAMP",
+            (tmdb_id, stars, review),
+        )
+
+
+def delete_movie(tmdb_id):
+    """Remove a saved movie. ON DELETE CASCADE removes its rating too."""
+    with connection() as conn:
+        conn.execute("DELETE FROM movies WHERE tmdb_id = ?", (tmdb_id,))

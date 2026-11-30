@@ -12,12 +12,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import db
 import tmdb
+from tmdb import TmdbError
 
 # Load .env before anything reads TMDB_API_KEY or OPENAI_API_KEY.
 load_dotenv()
@@ -42,6 +45,16 @@ def render(request, name, status_code=200, **context):
     return templates.TemplateResponse(request, name, context, status_code=status_code)
 
 
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
+    """Show a styled HTML page for unknown addresses instead of raw JSON."""
+    if exc.status_code == 404:
+        return render(request, "404.html", status_code=404,
+                      message="There is no page at that address.")
+    return render(request, "404.html", status_code=exc.status_code,
+                  message="Something went wrong with that request.")
+
+
 @app.get("/")
 def index(request: Request):
     """Home page: welcome text and the search form."""
@@ -53,12 +66,79 @@ def search(request: Request, q: str = ""):
     query = q.strip()
     if not query:
         return render(request, "search.html", query="", results=[], error=None)
+    """Search TMDb. A TMDb problem is shown on the page, not as a crash."""
     try:
         results = tmdb.search_movies(query)
     except tmdb.TmdbError as exc:
         return render(request, "search.html", status_code=503,
                       query=query, results=[], error=str(exc))
     return render(request, "search.html", query=query, results=results, error=None)
+
+
+def detail_page(request, tmdb_id, status_code=200, error=None):
+    """Render the movie page: TMDb details plus our saved rating, if any."""
+    try:
+        movie = tmdb.get_movie(tmdb_id)
+    except tmdb.TmdbError as exc:
+        if exc.status == 404:
+            return render(request, "404.html", status_code=404,
+                          message="TMDb has no movie with that id.")
+        return render(request, "movie.html", status_code=503,
+                      movie=None, saved=None, error=str(exc))
+    return render(request, "movie.html", status_code=status_code,
+                  movie=movie, saved=db.get_saved(tmdb_id), error=error)
+
+
+@app.get("/movie/{tmdb_id}")
+def movie_detail(request: Request, tmdb_id: int):
+    """Detail page for one movie."""
+    return detail_page(request, tmdb_id)
+
+
+@app.post("/movie/{tmdb_id}/save")
+def save(request: Request, tmdb_id: int):
+    """Save a movie. Details come from TMDb, not from the form, so a user
+    cannot submit a fake title."""
+    try:
+        movie = tmdb.get_movie(tmdb_id)
+    except tmdb.TmdbError:
+        return detail_page(request, tmdb_id)
+    db.save_movie(movie)
+    # 303 tells the browser to GET the page, so a refresh won't resubmit.
+    return RedirectResponse(f"/movie/{tmdb_id}", status_code=303)
+
+
+@app.post("/movie/{tmdb_id}/rate")
+def rate(request: Request, tmdb_id: int,
+         stars: str = Form(""), review: str = Form("")):
+    """Rate a saved movie. The server checks the value, not just the form."""
+    if db.get_saved(tmdb_id) is None:
+        return detail_page(request, tmdb_id, status_code=400,
+                           error="Save the movie before rating it.")
+    try:
+        db.rate_movie(tmdb_id, int(stars), review)
+    except ValueError:
+        # int("abc") and rate_movie(..., 7) both raise ValueError.
+        return detail_page(request, tmdb_id, status_code=400,
+                           error="Rating must be a whole number from 1 to 5.")
+    return RedirectResponse(f"/movie/{tmdb_id}", status_code=303)
+
+
+@app.post("/movie/{tmdb_id}/delete")
+def delete(request: Request, tmdb_id: int, confirm: str = Form("")):
+    """Delete a saved movie, but only if the confirm box was ticked."""
+    if confirm != "yes":
+        return detail_page(request, tmdb_id, status_code=400,
+                           error="Tick the box to confirm deleting this movie.")
+    db.delete_movie(tmdb_id)
+    return RedirectResponse("/my-movies", status_code=303)
+
+
+@app.get("/my-movies")
+def my_movies(request: Request):
+    """Every saved movie with its rating (None if unrated)."""
+    return render(request, "my_movies.html", movies=db.list_with_ratings())
+
 
 @app.get("/saved-report")
 def saved_report(request: Request):
@@ -67,5 +147,3 @@ def saved_report(request: Request):
         movies=db.list_with_ratings(),
         summary=db.rating_summary(),
     )
-
-

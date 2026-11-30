@@ -29,6 +29,7 @@ def main():
     print(f"TMDb check OK. First five results for '{QUERY}':")
     for title in titles:
         print(" -", title)
+        
 
 
 if __name__ == "__main__":

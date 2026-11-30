@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title if movie else "Movie" }} | Movie Tracker{% endblock %}
+{% block content %}
+{% if not movie %}
+  <p class="message error">{{ error }}</p>
+  <p><a href="/search">Back to search</a></p>
+{% else %}
+  <h1>{{ movie.title }}{% if movie.year %} ({{ movie.year }}){% endif %}</h1>
+
+  {% if error %}
+    <p class="message error">{{ error }}</p>
+  {% endif %}
+
+  {% if movie.poster_url %}
+    <img src="{{ movie.poster_url }}" alt="Poster for {{ movie.title }}">
+  {% else %}
+    <div class="poster-placeholder">No poster</div>
+  {% endif %}
+  {% if movie.runtime %}<p>Runtime: {{ movie.runtime }} minutes</p>{% endif %}
+  {% if movie.genres %}
+    <p>Genres: {{ movie.genres | map(attribute="name") | join(", ") }}</p>
+  {% endif %}
+  <p>{{ movie.overview or "No overview available." }}</p>
+
+  {% if not saved %}
+    <form action="/movie/{{ movie.tmdb_id }}/save" method="post">
+      <button type="submit">Save to My Movies</button>
+    </form>
+  {% else %}
+    <p class="message">Saved to <a href="/my-movies">My Movies</a>.</p>
+
+    {% if saved.stars is not none %}
+      <p class="rating">
+        <span class="stars" aria-hidden="true">{{ "\u2605" * saved.stars }}{{ "\u2606" * (5 - saved.stars) }}</span>
+        <span>You rated this movie {{ saved.stars }} out of 5.</span>
+      </p>
+      {% if saved.review %}<p>Your review: {{ saved.review }}</p>{% endif %}
+    {% endif %}
+
+    <form action="/movie/{{ movie.tmdb_id }}/rate" method="post">
+      <label for="stars">Your rating</label>
+      <select id="stars" name="stars" required>
+        {% for n in range(1, 6) %}
+          <option value="{{ n }}" {% if saved.stars == n %}selected{% endif %}>{{ n }} out of 5</option>
+        {% endfor %}
+      </select>
+      <label for="review">Review (optional)</label>
+      <textarea id="review" name="review" rows="3" maxlength="500">{{ saved.review or "" }}</textarea>
+      <button type="submit">{{ "Update rating" if saved.stars is not none else "Save rating" }}</button>
+    </form>
+
+    <form action="/movie/{{ movie.tmdb_id }}/delete" method="post">
+      <label>
+        <input type="checkbox" name="confirm" value="yes" required>
+        Yes, remove this movie and its rating
+      </label>
+      <button type="submit" class="danger">Delete from My Movies</button>
+    </form>
+  {% endif %}
+
+  <p><a href="/search">Back to search</a></p>
+{% endif %}
+{% endblock %}
