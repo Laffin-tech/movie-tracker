@@ -145,9 +145,10 @@ def delete(request: Request, tmdb_id: int, confirm: str = Form("")):
 
 
 @app.get("/my-movies")
-def my_movies(request: Request):
-    """Every saved movie with its rating (None if unrated)."""
-    return render(request, "my_movies.html", movies=db.list_with_ratings())
+def my_movies(request: Request, status: str = "", sort: str = "title"):
+    """The saved list, with optional status filter and sort order."""
+    movies = db.get_saved_movies(status=status or None, sort=sort)
+    return render(request, "my_movies.html", movies=movies, status=status, sort=sort)
 
 
 @app.get("/saved-report")
@@ -210,3 +211,9 @@ def stats(request: Request):
         by_year=db.stats_by_year(),
         top=db.top_rated(),
     )
+
+@app.post("/movies/{tmdb_id}/status")
+def set_status(tmdb_id: int, status: str = Form("")):
+    """Switch between watchlist and watched."""
+    db.set_status(tmdb_id, status)
+    return RedirectResponse("/my-movies", status_code=303)
