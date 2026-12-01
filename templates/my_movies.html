@@ -2,21 +2,31 @@
 {% block title %}My Movies | Movie Tracker{% endblock %}
 {% block content %}
   <h1>My Movies</h1>
-  <section class="poster-grid" aria-label="Saved movies">
-  {% for movie in movies %}
-    <article class="movie-card">
-      <h2><a href="/movie/{{ movie.tmdb_id }}">{{ movie.title }}</a></h2>
-      {% if movie.stars is not none %}
-        <p class="rating">
-          <span class="stars" aria-hidden="true">{{ "\u2605" * movie.stars }}{{ "\u2606" * (5 - movie.stars) }}</span>
-          <span>Rated {{ movie.stars }} out of 5</span>
-        </p>
-      {% else %}
-        <p>Not rated yet</p>
-      {% endif %}
-    </article>
-  {% else %}
-    <p>You have not saved any movies yet.</p>
-  {% endfor %}
-  </section>
+
+  {% if not movies %}
+    <p>Nothing here yet. <a href="/">Search for a movie</a> and save it.</p>
+  {% endif %}
+
+  <div class="movie-grid">
+    {% for movie in movies %}
+      <div class="movie-card">
+        <a href="/movie/{{ movie.tmdb_id }}">
+          {% if movie.poster_url %}
+            <img src="{{ movie.poster_url }}" alt="{{ movie.title }} poster">
+          {% else %}
+            <div class="no-poster">No poster</div>
+          {% endif %}
+        </a>
+        <div class="movie-info">
+          <h3><a href="/movie/{{ movie.tmdb_id }}">{{ movie.title }}</a></h3>
+          <p class="year">{{ movie.year }}</p>
+          {% if movie.stars %}
+            <p class="rating">{{ movie.stars }} / 5</p>
+          {% else %}
+            <p class="rating">Not rated yet</p>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
 {% endblock %}
