@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+import logging
 import db
 import tmdb
 import recommend
@@ -25,6 +26,10 @@ from tmdb import TmdbError
 
 # Load .env before anything reads TMDB_API_KEY or OPENAI_API_KEY.
 load_dotenv()
+
+logging.basicConfig(filename="app.log", level=logging.WARNING,
+                    format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("tracker")
 
 BASE_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
@@ -265,3 +270,13 @@ def recommend_refresh(request: Request):
     db.cache_recommendations([add_poster(rec) for rec in recs])
     return RedirectResponse("/recommend", status_code=303)
 
+@app.get("/api/movies")
+def api_movies():
+    """JSON version of the saved list, for other programs (and for testing)."""
+    return db.get_saved_movies()
+
+@app.exception_handler(500)
+def server_error(request: Request, exc):
+    """Friendly page when something in our code breaks. The detail goes to app.log."""
+    log.error("500 on %s: %r", request.url.path, exc)
+    return render(request, "500.html", status_code=500)
