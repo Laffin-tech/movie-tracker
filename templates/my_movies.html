@@ -4,29 +4,41 @@
   <h1>My Movies</h1>
 
   {% if not movies %}
-    <p>Nothing here yet. <a href="/">Search for a movie</a> and save it.</p>
-  {% endif %}
-
-  <div class="movie-grid">
+    <p class="message">Nothing here yet. <a href="/search">Search for a movie</a> and save it.</p>
+  {% else %}
+    <ul class="movie-list">
     {% for movie in movies %}
-      <div class="movie-card">
-        <a href="/movie/{{ movie.tmdb_id }}">
+      <li class="movie-row">
+        <a class="movie-row-poster" href="/movie/{{ movie.tmdb_id }}">
           {% if movie.poster_url %}
-            <img src="{{ movie.poster_url }}" alt="{{ movie.title }} poster">
+            <img src="{{ movie.poster_url }}" alt="Poster for {{ movie.title }}">
           {% else %}
-            <div class="no-poster">No poster</div>
+            <div class="poster-placeholder">No poster</div>
           {% endif %}
         </a>
-        <div class="movie-info">
-          <h3><a href="/movie/{{ movie.tmdb_id }}">{{ movie.title }}</a></h3>
-          <p class="year">{{ movie.year }}</p>
-          {% if movie.stars %}
-            <p class="rating">{{ movie.stars }} / 5</p>
+        <div>
+          <h2><a href="/movie/{{ movie.tmdb_id }}">{{ movie.title }}</a></h2>
+          {% if movie.year %}<p class="poster-year">{{ movie.year }}</p>{% endif %}
+          {% if movie.stars is not none %}
+          <p class="rating">
+            {% if movie.stars %}{{ "⛃" * movie.stars }}{{ "⛁" * (5 - movie.stars) }}
+            {% else %}Not rated yet{% endif %}
+          </p>
           {% else %}
-            <p class="rating">Not rated yet</p>
+            <p>Not  rated  yet</p>
           {% endif %}
+          {% if movie.review %}<p>{{ movie.review }}</p>{% endif %}
+
+          <form action="/movie/{{ movie.tmdb_id }}/delete" method="post" class="row-actions">
+            <label>
+              <input type="checkbox" name="confirm" value="yes" required>
+              Yes, remove {{ movie.title }}
+            </label>
+            <button type="submit" class="danger">Delete</button>
+          </form>
         </div>
-      </div>
+      </li>
     {% endfor %}
-  </div>
+    </ul>
+  {% endif %}
 {% endblock %}

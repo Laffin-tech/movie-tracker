@@ -7,8 +7,8 @@
 {% else %}
   <h1>{{ movie.title }}{% if movie.year %} ({{ movie.year }}){% endif %}</h1>
 
-  {% if error %}
-    <p class="message error">{{ error }}</p>
+  {% if error or message %}
+    <p class="message error">{{ error or message }}</p>
   {% endif %}
 
   {% if movie.poster_url %}
@@ -28,6 +28,8 @@
     </form>
   {% else %}
     <p class="message">Saved to <a href="/my-movies">My Movies</a> as <strong>{{ saved.status }}</strong>.</p>
+      {% if saved.stars %}You rated it
+        <span class="stars">{{"⛃" * saved.stars}}</span>{% endif %}
 
     {% if saved.stars is not none %}
       <p class="rating">
@@ -37,24 +39,28 @@
       {% if saved.review %}<p>Your review: {{ saved.review }}</p>{% endif %}
     {% endif %}
 
-    <form action="/movie/{{ movie.tmdb_id }}/rate" method="post">
-      <label for="stars">Your rating</label>
-      <select id="stars" name="stars" required>
-        {% for n in range(1, 6) %}
-          <option value="{{ n }}" {% if saved.stars == n %}selected{% endif %}>{{ n }} out of 5</option>
-        {% endfor %}
-      </select>
-      <label for="review">Review (optional)</label>
-      <textarea id="review" name="review" rows="3" maxlength="500">{{ saved.review or "" }}</textarea>
-      <button type="submit">{{ "Update rating" if saved.stars is not none else "Save rating" }}</button>
+    <form action="/movie/{{ movie.tmdb_id }}/rate" method="post" class="rate-form">
+      <fieldset>
+        <legend>Please boost our profits</legend>
+        <div class="star-rating">
+          {% for n in [5, 4, 3, 2, 1] %}
+            <input type="radio" id="star{{ n }}" name="stars" value="{{ n }}" required
+              {% if saved.stars == n %}checked{% endif %}>
+            <label for="star{{ n }}" title="{{ n }} out of 5 stars">⛃<span class="visually-hidden">{{ n }} out of 5 stars</span></label>
+          {% endfor %}
+        </div>
+        <label for="review">By leaving a Review we get more money</label>
+        <textarea id="review" name="review" rows="3" maxlength="500">{{ saved.review or "" }}</textarea>
+        <button type="submit">{{ "Rig my market value" if saved.stars is not none else "Save rating" }}</button>
+      </fieldset>
     </form>
 
     <form action="/movie/{{ movie.tmdb_id }}/delete" method="post">
       <label>
         <input type="checkbox" name="confirm" value="yes" required>
-        Yes, remove this movie and its rating
+        Purge from my holdings
       </label>
-      <button type="submit" class="danger">Delete from My Movies</button>
+      <button type="submit" class="danger">Divest from portfolio</button>
     </form>
   {% endif %}
 

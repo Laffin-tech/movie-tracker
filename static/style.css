@@ -3,12 +3,13 @@
 
 :root {
   --colour-primary: #1d3557;   /* navy: header, buttons */
-  --colour-accent: #e63946;    /* red: danger buttons, highlights */
+  --colour-accent: #f2ff00;    /* red: danger buttons, highlights */
   --colour-star: #f4a261;      /* orange: rating stars */
   --colour-bg: #f1faee;        /* off-white page background */
   --colour-card: #ffffff;
   --colour-text: #1b1b1b;
   --colour-muted: #6c757d;
+  --colour-button: #228B22;
   --radius: 8px;
   --gap: 1rem;
 }

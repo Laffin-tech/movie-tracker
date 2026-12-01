@@ -30,3 +30,11 @@ def test_schema_rejects_bad_stars(temp_db):
         conn.execute("INSERT INTO movies (tmdb_id, title) VALUES (?, ?)", (348, "Alien"))
         with pytest.raises(sqlite3.IntegrityError):
             conn.execute("INSERT INTO ratings (tmdb_id, stars) VALUES (?, ?)", (348, 9))
+
+def test_rating_validation(temp_db):
+    db.save_movie(ALIEN)
+    for bad in (0, 6, 7, "abc", None):
+        with pytest.raises(ValueError):
+            db.set_rating(348, bad, "")
+    db.set_rating(348, "4", "Good")
+    assert db.get_saved_movie(348)["stars"] == 4

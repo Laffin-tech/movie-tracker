@@ -149,3 +149,35 @@ def delete_movie(tmdb_id):
     """Remove a saved movie. ON DELETE CASCADE removes its rating too."""
     with connection() as conn:
         conn.execute("DELETE FROM movies WHERE tmdb_id = ?", (tmdb_id,))
+
+def set_rating(tmdb_id, stars, review):
+    """Store a 1 to 5 star rating. Raises ValueError for anything else."""
+    try:
+        stars = int(stars)
+    except (TypeError, ValueError):
+        raise ValueError("Stars must be a whole number from 1 to 5.")
+    if not 1 <= stars <= 5:
+        raise ValueError("Stars must be from 1 to 5.")
+    with get_connection() as conn:
+        # REPLACE lets a user change their mind without a second row.
+        conn.execute(
+            "INSERT OR REPLACE INTO ratings (tmdb_id, stars, review) VALUES (?, ?, ?)",
+            (tmdb_id, stars, (review or "").strip()),
+        )
+
+
+def delete_movie(tmdb_id):
+    """Remove a movie. Its rating goes too (ON DELETE CASCADE)."""
+    with get_connection() as conn:
+        conn.execute("DELETE FROM movies WHERE tmdb_id = ?", (tmdb_id,))
+
+def list_with_ratings():
+    with connection() as conn:
+        rows = conn.execute(
+            "SELECT m.tmdb_id, m.title, m.year, m.poster_url, m.status, "
+            "r.stars, r.review "
+            "FROM movies AS m LEFT JOIN ratings AS r "
+            "ON m.tmdb_id = r.tmdb_id "
+            "ORDER BY m.title ASC, m.tmdb_id ASC"
+        ).fetchall()
+    return [dict(row) for row in rows]
