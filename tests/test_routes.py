@@ -93,3 +93,28 @@ def test_recommend_flow(client):
     page = client.get("/recommend")
     assert "Moon" in page.text and "Quiet, clever" in page.text
     assert len(db.get_cached_recommendations()) == 5
+
+def test_rate_boundaries(client):
+    client.post("/movies/348/save")
+    for good in ("1", "5"):
+        response = client.post(
+            "/movies/348/rate",
+            data={"stars": good, "review": ""},
+            follow_redirects=False,
+        )
+        assert response.status_code == 303
+        assert db.get_saved_movie(348)["stars"] == int(good)
+    for bad in ("0", "6"):
+        response = client.post("/movies/348/rate", data={"stars": bad, "review": ""})
+        assert response.status_code == 400
+        assert "1 to 5" in response.text
+        assert db.get_saved_movie(348)["stars"] == 5
+
+
+def test_rate_rejects_abc_and_nothing(client):
+    client.post("/movies/348/save")
+    for bad in ("abc", ""):
+        response = client.post("/movies/348/rate", data={"stars": bad, "review": ""})
+        assert response.status_code == 400
+        assert "whole number" in response.text
+        assert db.get_saved_movie(348)["stars"] is None
