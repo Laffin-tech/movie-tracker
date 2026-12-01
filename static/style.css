@@ -2,14 +2,14 @@
    Colours live in CSS variables so the whole look can change in one place. */
 
 :root {
-  --colour-primary: #1d3557;   /* navy: header, buttons */
-  --colour-accent: #c9182b;    /* red: danger buttons, highlights */
-  --colour-star: #b45309;      /* orange: rating stars */
-  --colour-bg: #f1faee;        /* off-white page background */
-  --colour-card: #ffffff;
-  --colour-text: #1b1b1b;
-  --colour-muted: #5f6870;
-  --colour-button: #228B22;
+  --colour-primary: #14532d;   /* banknote green: header, buttons */
+  --colour-accent: #9f1239;    /* crimson: delete buttons, error borders */
+  --colour-star: #7c5f00;      /* old gold: coins, focus ring */
+  --colour-bg: #f6f1de;        /* cream paper page background */
+  --colour-card: #fffdf6;      /* off-white cards */
+  --colour-text: #1c1917;      /* near-black ink */
+  --colour-muted: #5c5a52;     /* grey-brown small text */
+  --colour-button: #166534;    /* slightly brighter green for buttons */
   --radius: 8px;
   --gap: 1rem;
 }
@@ -66,7 +66,7 @@ button {
   padding: 0.5rem 1rem;
   border: none;
   border-radius: var(--radius);
-  background: var(--colour-primary);
+  background: var(--colour-button);
   color: white;
   cursor: pointer;
 }
@@ -102,7 +102,7 @@ button.danger { background: var(--colour-accent); }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ddd;
+  background: #ece5cc;
   color: var(--colour-text);
 }
 .poster-title { font-weight: 600; padding: 0.5rem 0.5rem 0; }
@@ -144,7 +144,7 @@ fieldset { border: 1px solid #ccc; border-radius: var(--radius); margin-top: var
 
 /* ---------- Stats ---------- */
 .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--gap); }
-.stat-card { background: var(--colour-card); border-radius: var(--radius); padding: var(--gap); text-align: center; }
+.stat-card { background: var(--colour-card); border-radius: var(--radius); padding: var(--gap); text-align: center; border: 2px solid #c9a227; }
 .stat-number { display: block; font-size: 2rem; font-weight: 700; color: var(--colour-primary); }
 table { width: 100%; border-collapse: collapse; background: var(--colour-card); border-radius: var(--radius); }
 th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #eee; }
@@ -152,7 +152,7 @@ th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #eee; }
 /* ---------- Mobile ----------
    Below 600px the header stacks and the detail page becomes one column. */
 @media (max-width: 600px) {
-  .site-header { flex-direction: column; align-items: flex-start; }
+  .site-header { flex-direction: column; align-items: flex-start; border-bottom: 4px solid #c9a227; }
   .site-header nav a { margin-left: 0; margin-right: 0.75rem; }
   .movie-detail { grid-template-columns: 1fr; }
   .movie-poster { max-width: 200px; }
