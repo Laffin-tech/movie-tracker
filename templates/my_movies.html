@@ -3,21 +3,21 @@
 {% block content %}
   <h1>My Movies</h1>
   <form action="/my-movies" method="get" class="filter-form">
-  <label for="status">Show</label>
-  <select id="status" name="status">
-    <option value="" {% if not status %}selected{% endif %}>All</option>
-    <option value="watchlist" {% if status == "watchlist" %}selected{% endif %}>Watchlist</option>
-    <option value="watched" {% if status == "watched" %}selected{% endif %}>Watched</option>
-  </select>
-  <label for="sort">Sort by</label>
-  <select id="sort" name="sort">
-    <option value="title" {% if sort == "title" %}selected{% endif %}>Title</option>
-    <option value="year" {% if sort == "year" %}selected{% endif %}>Year</option>
-    <option value="rating" {% if sort == "rating" %}selected{% endif %}>Rating</option>
-    <option value="saved" {% if sort == "saved" %}selected{% endif %}>Recently saved</option>
-  </select>
-  <button type="submit">Apply</button>
-</form>
+    <label for="status">Show</label>
+    <select id="status" name="status">
+      <option value="" {% if not status %}selected{% endif %}>All</option>
+      <option value="watchlist" {% if status == "watchlist" %}selected{% endif %}>Watchlist</option>
+      <option value="watched" {% if status == "watched" %}selected{% endif %}>Watched</option>
+    </select>
+    <label for="sort">Sort by</label>
+    <select id="sort" name="sort">
+      <option value="title" {% if sort == "title" %}selected{% endif %}>Title</option>
+      <option value="year" {% if sort == "year" %}selected{% endif %}>Year</option>
+      <option value="rating" {% if sort == "rating" %}selected{% endif %}>Rating</option>
+      <option value="saved" {% if sort == "saved" %}selected{% endif %}>Recently saved</option>
+    </select>
+    <button type="submit">Apply</button>
+  </form>
 
   {% if not movies %}
     <p class="message">Nothing here yet. <a href="/search">Search for a movie</a> and save it.</p>
@@ -35,14 +35,13 @@
         <div>
           <h2><a href="/movie/{{ movie.tmdb_id }}">{{ movie.title }}</a></h2>
           {% if movie.year %}<p class="poster-year">{{ movie.year }}</p>{% endif %}
-          {% if movie.stars is not none %}
-          <p class="rating">
-            {% if movie.stars %}{{ "⛃" * movie.stars }}{{ "⛁" * (5 - movie.stars) }}
+
+          <p class="stars">
+            {% if movie.stars %}
+              <span aria-hidden="true">{{ "⛃" * movie.stars }}{{ "⛁" * (5 - movie.stars) }}</span>
+              <span class="visually-hidden">{{ movie.stars }} out of 5 stars</span>
             {% else %}Not rated yet{% endif %}
           </p>
-          {% else %}
-            <p>Not  rated  yet</p>
-          {% endif %}
           {% if movie.review %}<p>{{ movie.review }}</p>{% endif %}
 
           <div class="row-actions">
@@ -55,13 +54,15 @@
                 <button type="submit">Mark as watched</button>
               {% endif %}
             </form>
-          <form action="/movie/{{ movie.tmdb_id }}/delete" method="post" class="row-actions">
-            <label>
-              <input type="checkbox" name="confirm" value="yes" required>
-              Yes, remove {{ movie.title }}
-            </label>
-            <button type="submit" class="danger">Delete</button>
-          </form>
+
+            <form action="/movie/{{ movie.tmdb_id }}/delete" method="post">
+              <label>
+                <input type="checkbox" name="confirm" value="yes" required>
+                Yes, remove {{ movie.title }}
+              </label>
+              <button type="submit" class="danger">Delete</button>
+            </form>
+          </div>
         </div>
       </li>
     {% endfor %}

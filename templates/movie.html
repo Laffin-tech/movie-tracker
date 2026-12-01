@@ -27,17 +27,13 @@
       <button type="submit">Save to My Movies</button>
     </form>
   {% else %}
-    <p class="message">Saved to <a href="/my-movies">My Movies</a> as <strong>{{ saved.status }}</strong>.</p>
-      {% if saved.stars %}You rated it
-        <span class="stars">{{"⛃" * saved.stars}}</span>{% endif %}
+      <p class="message">Saved to <a href="/my-movies">My Movies</a> as <strong>{{ saved.status }}</strong>.
+        {% if saved.stars %}You rated it
+        <span class="stars" aria-hidden="true">{{ "⛃" * saved.stars }}</span>
+        <span class="visually-hidden">{{ saved.stars }} out of 5 stars</span>{% endif %}
+    </p>
+    {% if saved.review %}<p>Your review: {{ saved.review }}</p>{% endif %}
 
-    {% if saved.stars is not none %}
-      <p class="rating">
-        <span class="stars" aria-hidden="true">{{ "\u2605" * saved.stars }}{{ "\u2606" * (5 - saved.stars) }}</span>
-        <span>You rated this movie {{ saved.stars }} out of 5.</span>
-      </p>
-      {% if saved.review %}<p>Your review: {{ saved.review }}</p>{% endif %}
-    {% endif %}
 
     <form action="/movie/{{ movie.tmdb_id }}/rate" method="post" class="rate-form">
       <fieldset>
