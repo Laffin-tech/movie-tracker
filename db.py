@@ -181,3 +181,38 @@ def list_with_ratings():
             "ORDER BY m.title ASC, m.tmdb_id ASC"
         ).fetchall()
     return [dict(row) for row in rows]
+
+def stats_summary():
+    """Headline numbers: how many saved, watched, rated, and the average stars."""
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT COUNT(m.tmdb_id) AS count, "
+            "SUM(CASE WHEN m.status = 'watched' THEN 1 ELSE 0 END) AS watched, "
+            "COUNT(r.stars) AS rated, ROUND(AVG(r.stars), 1) AS average "
+            "FROM movies m LEFT JOIN ratings r ON r.tmdb_id = m.tmdb_id"
+        ).fetchone()
+    return dict(row)
+
+def stats_by_year():
+    """How many movies were saved from each release year."""
+    with get_connection() as conn:
+        return _rows(
+            conn.execute(
+                "SELECT m.year, COUNT(*) AS count, ROUND(AVG(r.stars), 1) AS average "
+                "FROM movies m LEFT JOIN ratings r ON r.tmdb_id = m.tmdb_id "
+                "GROUP BY m.year ORDER BY m.year DESC"
+            )
+        )
+
+
+def top_rated(limit=5):
+    """The highest rated movies, best first."""
+    with get_connection() as conn:
+        return _rows(
+            conn.execute(
+                "SELECT m.tmdb_id, m.title, m.year, m.poster_url, r.stars, r.review "
+                "FROM movies m JOIN ratings r ON r.tmdb_id = m.tmdb_id "
+                "ORDER BY r.stars DESC, r.rated_at DESC LIMIT ?",
+                (limit,),
+            )
+        )
